@@ -146,33 +146,10 @@ Press **F5** to start the agent. The agent starts and the **Agent Inspector** op
 
 ## Troubleshooting
 
-### Azure OpenAI Permission Denied (401)
+### Model inference permission errors
 
-If you see an error like:
+In a hosted deployment, this sample uses the Responses API through its own Foundry project endpoint. The hosted agent identity has [implicit access for this model call](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-permissions#agent-access-beyond-defaults). The project's managed identity separately needs [access to the Foundry account](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-permissions#foundry-account-setup). This implicit permission applies to model inference, not connected tools or calls made with your own credentials during local runs.
 
-```
-Error calling Azure OpenAI: Error code: 401 - {'error': {'code': 'PermissionDenied', 'message': 'The principal <principal-id> lacks the required data action Microsoft.CognitiveServices/accounts/OpenAI/deployments/chat/completions/action to perform POST /openai/deployments/{deployment-id}/chat/completions operation.'}}
-```
+If model inference fails, check the operation and principal named in the error. Confirm the deployed revision, `FOUNDRY_PROJECT_ENDPOINT`, and `AZURE_AI_MODEL_DEPLOYMENT_NAME`. A `chat/completions` operation is not the model path configured by this sample.
 
-This sample uses its own LangChain (`ChatOpenAI`) client to call the project's Chat Completions endpoint directly, so the agent's managed identity needs the **Foundry User** role on the project — an ["Agent access beyond defaults"](https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/hosted-agent-permissions#agent-access-beyond-defaults) case:
-
-- **Foundry User**
-
-Use the Azure CLI to assign it:
-
-```bash
-# Set your variables
-SUBSCRIPTION_ID="<your-subscription-id>"
-RESOURCE_GROUP="<your-resource-group>"
-ACCOUNT_NAME="<your-ai-foundry-account-name>"
-PROJECT_NAME="<your-ai-foundry-project-name>"
-PRINCIPAL_ID="<principal-id-from-error-message>"
-
-# Assign "Foundry User" role
-az role assignment create \
-  --assignee "$PRINCIPAL_ID" \
-  --role "Foundry User" \
-  --scope "/subscriptions/$SUBSCRIPTION_ID/resourceGroups/$RESOURCE_GROUP/providers/Microsoft.CognitiveServices/accounts/$ACCOUNT_NAME/projects/$PROJECT_NAME"
-```
-
-> **Note:** It may take a few minutes for role assignments to propagate. Retry the request after waiting.
+If the error occurs when you invoke the deployed agent from outside the container, check the caller's token and endpoint permissions using the [hosted agent troubleshooting guide](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/deploy-hosted-agent-code#troubleshooting).
